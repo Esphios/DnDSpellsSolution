@@ -30,6 +30,7 @@ logs/
 # Environment Variables
 .env
 .env.*
+!.env.example
 
 # EF Core Migrations
 Migrations/

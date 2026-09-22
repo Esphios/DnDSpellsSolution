@@ -40,9 +40,15 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddHangfire(options =>
     options.UseSqlServerStorage(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddHangfireServer();
-
 WebApplication app = builder.Build();
+
+if (builder.Configuration.GetValue("Database:EnsureCreated", false))
+{
+    await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
+    ApplicationDbContext startupDbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    _ = await startupDbContext.Database.EnsureCreatedAsync();
+}
+
 app.UseHangfireDashboard("/hangfire");
 
 // Use Swagger middleware in the request pipeline
@@ -57,6 +63,10 @@ app.UseCors("AllowSpecificOrigin");
 
 // Use routing and map controllers
 app.UseRouting();
+app.MapGet("/health", async (ApplicationDbContext dbContext, CancellationToken cancellationToken) =>
+    await dbContext.Database.CanConnectAsync(cancellationToken)
+        ? Results.Ok(new { status = "healthy" })
+        : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
 app.MapControllers();
 
 await app.RunAsync();

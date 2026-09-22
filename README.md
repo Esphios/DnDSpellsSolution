@@ -90,7 +90,31 @@ For a production build:
 npm run build
 ```
 
-Configure `VITE_API_BASE_URL` to point to the API spell endpoint.
+Configure `VITE_API_URL` to point to the API spell endpoint.
+
+## Running with Docker
+
+Requirements: Docker Engine with Docker Compose and at least 2 GB of memory available to SQL Server.
+
+Create the local environment file, review its development-only password, and start the stack:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build -d
+docker compose ps
+```
+
+The frontend is available at `http://localhost:8080`, the API at `http://localhost:8090/api/spells`, and the Hangfire dashboard at `http://localhost:8090/hangfire`. Override `FRONTEND_PORT` or `API_PORT` in `.env` if either host port is already in use.
+
+On a fresh database, the API creates the schema and the worker queues an initial synchronization from `https://www.dnd5eapi.co`. Set `RUN_SYNC_ON_STARTUP=false` to skip that initial import; the daily recurring Hangfire job remains registered.
+
+Stop the containers while preserving SQL Server data with:
+
+```powershell
+docker compose down
+```
+
+To intentionally remove the persisted database as well, run `docker compose down --volumes`. The Docker workflow uses EF Core's `EnsureCreated` because this repository currently has no migrations; add and apply migrations before relying on it for schema upgrades.
 
 ## Data model
 
