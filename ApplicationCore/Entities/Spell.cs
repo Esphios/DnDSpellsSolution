@@ -153,7 +153,8 @@ public class Spell : IHasStringId
     public string AttackType { get; set; } = Defaults.NotAvailable;
 
     [JsonProperty("damage")]
-    public Damage? Damage { get; set; } = new();
+    [JsonConverter(typeof(SingleObjectOrArrayConverter<Damage>))]
+    public List<Damage> Damage { get; set; } = [];
 
     [JsonProperty("school")]
     public School? School { get; set; }

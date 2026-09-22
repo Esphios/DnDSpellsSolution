@@ -31,8 +31,6 @@ public class SpellUpsertJob(HttpClient httpClient, ApplicationDbContext dbContex
 
         try
         {
-            await DeleteAllDataAsync(stoppingToken);
-
             string response = await _httpClient.GetStringAsync(SpellIndexPath, stoppingToken);
             SpellApiResponse? spellData = JsonConvert.DeserializeObject<SpellApiResponse>(response);
             if (spellData?.Results == null || spellData.Results.Count == 0)
@@ -42,6 +40,17 @@ public class SpellUpsertJob(HttpClient httpClient, ApplicationDbContext dbContex
             }
 
             List<Spell> newSpells = await BuildSpellsAsync(spellData.Results, stoppingToken);
+            if (newSpells.Count != spellData.Results.Count)
+            {
+                _logger.LogError(
+                    "Spell refresh aborted because only {ImportedCount} of {ExpectedCount} spells were parsed.",
+                    newSpells.Count,
+                    spellData.Results.Count);
+                return;
+            }
+
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(stoppingToken);
+            await DeleteAllDataAsync(stoppingToken);
 
             _dbContext.Schools.AddRange(_schools.Values);
             _dbContext.Classes.AddRange(_classes.Values);
@@ -52,6 +61,7 @@ public class SpellUpsertJob(HttpClient httpClient, ApplicationDbContext dbContex
             _dbContext.Spells.AddRange(newSpells);
 
             _ = await _dbContext.SaveChangesAsync(stoppingToken);
+            await transaction.CommitAsync(stoppingToken);
 
             if (_logger.IsEnabled(LogLevel.Information))
             {
@@ -69,8 +79,8 @@ public class SpellUpsertJob(HttpClient httpClient, ApplicationDbContext dbContex
         _logger.LogInformation("Deleting all spell-related data via raw SQL...");
 
         _ = await _dbContext.Database.ExecuteSqlRawAsync("DELETE FROM [Subclasses]", ct);
-        _ = await _dbContext.Database.ExecuteSqlRawAsync("DELETE FROM [Spells]", ct);
         _ = await _dbContext.Database.ExecuteSqlRawAsync("DELETE FROM [Damages]", ct);
+        _ = await _dbContext.Database.ExecuteSqlRawAsync("DELETE FROM [Spells]", ct);
         _ = await _dbContext.Database.ExecuteSqlRawAsync("DELETE FROM [DamageTypes]", ct);
         _ = await _dbContext.Database.ExecuteSqlRawAsync("DELETE FROM [DamageAtSlotLevels]", ct);
         _ = await _dbContext.Database.ExecuteSqlRawAsync("DELETE FROM [Schools]", ct);
@@ -121,7 +131,7 @@ public class SpellUpsertJob(HttpClient httpClient, ApplicationDbContext dbContex
     {
         spell.Classes ??= [];
         spell.Subclasses ??= [];
-        spell.Damage ??= new();
+        spell.Damage ??= [];
 
         if (spell.School != null)
         {
@@ -131,10 +141,7 @@ public class SpellUpsertJob(HttpClient httpClient, ApplicationDbContext dbContex
         spell.Classes = [.. spell.Classes.Select(GetOrCreateClass)];
         spell.Subclasses = [.. spell.Subclasses.Select(GetOrCreateSubclass)];
 
-        if (spell.Damage != null)
-        {
-            spell.Damage = GetOrCreateDamage(spell.Damage);
-        }
+        spell.Damage = [.. spell.Damage.Select(GetOrCreateDamage)];
     }
 
     private School GetOrCreateSchool(School school)

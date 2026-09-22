@@ -38,7 +38,6 @@ IHostBuilder builder = Host.CreateDefaultBuilder(args)
             client.BaseAddress = new Uri(dnd5eBaseUrl);
         });
         _ = services.AddScoped<ISpellRepository, SpellRepository>();
-        _ = services.AddScoped<SpellUpsertJob>();
     });
 
 IHost app = builder.Build();
@@ -47,27 +46,24 @@ IHost app = builder.Build();
 using (IServiceScope scope = app.Services.CreateScope())
 {
     IHostEnvironment env = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
+    IConfiguration configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    IRecurringJobManager recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
 
-    if (env.IsDevelopment())
+    recurringJobManager.AddOrUpdate<SpellUpsertJob>(
+        "spell-upsert-job",
+        job => job.ExecuteAsync(CancellationToken.None),
+        Cron.Daily,
+        new RecurringJobOptions
+        {
+            TimeZone = TimeZoneInfo.Local
+        }
+    );
+
+    bool runOnStartup = configuration.GetValue("Jobs:RunOnStartup", env.IsDevelopment());
+    if (runOnStartup)
     {
-        // DEVELOPMENT ENVIRONMENT: run the job once immediately
-        // Use IBackgroundJobClient (instead of static BackgroundJob.Enqueue)
         IBackgroundJobClient backgroundJobs = scope.ServiceProvider.GetRequiredService<IBackgroundJobClient>();
         _ = backgroundJobs.Enqueue<SpellUpsertJob>(job => job.ExecuteAsync(CancellationToken.None));
-    }
-    else
-    {
-        // PRODUCTION (or other env): schedule recurring job
-        IRecurringJobManager recurringJobManager = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
-        recurringJobManager.AddOrUpdate<SpellUpsertJob>(
-            "spell-upsert-job",
-            job => job.ExecuteAsync(CancellationToken.None),
-            Cron.Daily,
-            new RecurringJobOptions
-            {
-                TimeZone = TimeZoneInfo.Local
-            }
-        );
     }
 }
 
