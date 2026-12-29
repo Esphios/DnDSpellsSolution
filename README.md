@@ -4,6 +4,15 @@ A full-stack reference application for importing, storing, searching, and browsi
 
 The project demonstrates a layered .NET backend, relational modeling with Entity Framework Core, background processing, and a Vue frontend.
 
+![Spell list filtered by the word fire](docs/spell-list.png)
+
+<details>
+<summary>Spell details</summary>
+
+![Details of the Delayed Blast Fireball spell](docs/spell-details.png)
+
+</details>
+
 ## Highlights
 
 - ASP.NET Core Web API on .NET 10
@@ -37,6 +46,7 @@ flowchart TD
 | `WorkerServiceHost` | Background worker host |
 | `HangfireJobs` | Scheduled/background jobs |
 | `FrontEnd` | Vue 3 user interface |
+| `Tests` | xUnit tests for the repository and the import job |
 
 ## API
 
@@ -76,6 +86,14 @@ dotnet ef database update --project Infrastructure --startup-project WebAPIHost
 dotnet run --project WebAPIHost
 ```
 
+## Tests
+
+```bash
+dotnet test
+```
+
+The tests use an in-memory SQLite database and stubbed HTTP responses, so they need neither SQL Server nor internet access.
+
 ## Running the frontend
 
 ```bash
@@ -114,7 +132,7 @@ Stop the containers while preserving SQL Server data with:
 docker compose down
 ```
 
-To intentionally remove the persisted database as well, run `docker compose down --volumes`. The Docker workflow uses EF Core's `EnsureCreated` because this repository currently has no migrations; add and apply migrations before relying on it for schema upgrades.
+To intentionally remove the persisted database as well, run `docker compose down --volumes`. The Docker workflow creates the schema with EF Core's `EnsureCreated`, which does not record migrations, so it cannot upgrade an existing database. Use `dotnet ef database update`, as shown above, for a database you want to upgrade later.
 
 ## Data model
 
@@ -123,8 +141,8 @@ The `Spell` aggregate includes its descriptive and casting properties, belongs t
 ## Known limitations
 
 - The solution currently targets SQL Server only.
-- No automated test project is included in the solution yet.
-- A frontend screenshot and hosted demonstration are still pending.
+- Automated tests cover the repository and the import job, not the API host or the frontend.
+- There is no hosted demonstration yet.
 - The create/update operation currently shares one `POST` endpoint.
 
 ## License

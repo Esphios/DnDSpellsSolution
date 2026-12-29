@@ -32,9 +32,6 @@ logs/
 .env.*
 !.env.example
 
-# EF Core Migrations
-Migrations/
-
 # Docker
 docker-compose.override.yml
 docker-compose.override.yaml
@@ -46,7 +43,6 @@ docker-compose.override.yaml
 
 # Generated files
 *.generated.cs
-*.Designer.cs
 
 # Database
 sql_data/

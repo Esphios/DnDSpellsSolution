@@ -10,7 +10,7 @@ Vue/Vite.
 
 | Categoria | Tecnologia | Evidência | Uso |
 | --- | --- | --- | --- |
-| Runtime | .NET 9 | `ApplicationCore/*.csproj`, `WebAPIHost/*.csproj` | Backend e jobs |
+| Runtime | .NET 10 | `ApplicationCore/*.csproj`, `WebAPIHost/*.csproj` | Backend e jobs |
 | Persistência | EF Core + SQL Server | `Infrastructure/*.csproj`, `WebAPIHost/Program.cs` | Banco relacional |
 | Jobs | Hangfire + Hangfire.SqlServer | `WebAPIHost/Program.cs`, `WorkerServiceHost/Program.cs` | Processamento em background |
 | API | ASP.NET Core | `WebAPIHost/Program.cs` | HTTP, CORS e Swagger |
@@ -26,6 +26,7 @@ Vue/Vite.
 - `HangfireJobs/`: jobs de sincronização, incluindo `SpellUpsertJob`.
 - `WorkerServiceHost/`: host dedicado ao processamento em background.
 - `FrontEnd/`: SPA Vue que consome a API.
+- `Tests/`: testes xUnit do repositório e do job de sincronização, com SQLite em memória.
 
 ## Setup e Ambiente
 
@@ -39,6 +40,7 @@ Vue/Vite.
 ```bash
 dotnet restore DnDSpellsSolution.sln
 dotnet build DnDSpellsSolution.sln
+dotnet test DnDSpellsSolution.sln
 dotnet run --project .\WebAPIHost\WebAPIHost.csproj
 dotnet run --project .\WorkerServiceHost\WorkerServiceHost.csproj
 dotnet ef migrations add <Nome> --project Infrastructure --startup-project WebAPIHost

@@ -17,7 +17,7 @@ namespace Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.1")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -55,11 +55,16 @@ namespace Infrastructure.Migrations
                     b.Property<string>("DamageTypeId")
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("SpellId")
+                        .HasColumnType("nvarchar(50)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("DamageAtSlotLevelId");
 
                     b.HasIndex("DamageTypeId");
+
+                    b.HasIndex("SpellId");
 
                     b.ToTable("Damages");
                 });
@@ -191,9 +196,6 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("Concentration")
                         .HasColumnType("bit");
 
-                    b.Property<string>("DamageId")
-                        .HasColumnType("nvarchar(50)");
-
                     b.PrimitiveCollection<string>("Desc")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -240,8 +242,6 @@ namespace Infrastructure.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("DamageId");
 
                     b.HasIndex("SchoolId");
 
@@ -299,6 +299,10 @@ namespace Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("DamageTypeId");
 
+                    b.HasOne("ApplicationCore.Entities.Spell", null)
+                        .WithMany("Damage")
+                        .HasForeignKey("SpellId");
+
                     b.Navigation("DamageAtSlotLevel");
 
                     b.Navigation("DamageType");
@@ -306,15 +310,9 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("ApplicationCore.Entities.Spell", b =>
                 {
-                    b.HasOne("ApplicationCore.Entities.Damage", "Damage")
-                        .WithMany()
-                        .HasForeignKey("DamageId");
-
                     b.HasOne("ApplicationCore.Entities.School", "School")
                         .WithMany()
                         .HasForeignKey("SchoolId");
-
-                    b.Navigation("Damage");
 
                     b.Navigation("School");
                 });
@@ -343,6 +341,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("ApplicationCore.Entities.Spell", b =>
                 {
+                    b.Navigation("Damage");
+
                     b.Navigation("Subclasses");
                 });
 #pragma warning restore 612, 618
