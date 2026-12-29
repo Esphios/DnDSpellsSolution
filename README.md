@@ -4,6 +4,15 @@ A full-stack reference application for importing, storing, searching, and browsi
 
 The project demonstrates a layered .NET backend, relational modeling with Entity Framework Core, background processing, and a Vue frontend.
 
+![Spell list filtered by the word fire](docs/spell-list.png)
+
+<details>
+<summary>Spell details</summary>
+
+![Details of the Delayed Blast Fireball spell](docs/spell-details.png)
+
+</details>
+
 ## Highlights
 
 - ASP.NET Core Web API on .NET 10
@@ -133,7 +142,7 @@ The `Spell` aggregate includes its descriptive and casting properties, belongs t
 
 - The solution currently targets SQL Server only.
 - Automated tests cover the repository and the import job, not the API host or the frontend.
-- A frontend screenshot and hosted demonstration are still pending.
+- There is no hosted demonstration yet.
 - The create/update operation currently shares one `POST` endpoint.
 
 ## License
